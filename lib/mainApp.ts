@@ -53,6 +53,7 @@ export async function fetchProperties(): Promise<Property[]> {
       headers: { Authorization: `Bearer ${apiKey}` },
       // Properties change rarely; cache briefly to keep the Vault snappy.
       next: { revalidate: 60 },
+      signal: AbortSignal.timeout(15_000),
     });
   } catch {
     throw new MainAppError("Could not reach the main app.", 502);

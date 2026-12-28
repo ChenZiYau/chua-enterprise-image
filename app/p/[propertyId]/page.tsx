@@ -24,9 +24,7 @@ async function loadProperty(key: string): Promise<Property | null> {
     const properties = await fetchProperties();
     const lower = key.toLowerCase();
     return (
-      properties.find(
-        (p) => p.id === key || (p.slug && p.slug.toLowerCase() === lower),
-      ) ?? null
+      properties.find((p) => p.id === key) ?? properties.find((p) => p.slug?.toLowerCase() === lower) ?? null
     );
   } catch {
     return null;
@@ -44,7 +42,7 @@ async function loadImages(propertyId: string): Promise<ImageEntry[]> {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { propertyId } = await params;
-  const property = await loadProperty(decodeURIComponent(propertyId));
+  const property = await loadProperty(propertyId);
   return {
     title: property ? `${property.name} — Photos` : "Property Photos",
     description: property
@@ -55,7 +53,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function PublicGalleryPage({ params }: PageProps) {
   const { propertyId: raw } = await params;
-  const key = decodeURIComponent(raw);
+  const key = raw;
 
   // Resolve a slug to its canonical property id; blob storage is keyed by id.
   const property = await loadProperty(key);

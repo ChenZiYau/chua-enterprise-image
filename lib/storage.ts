@@ -41,15 +41,19 @@ export async function getIndex(propertyId: string): Promise<PropertyIndex> {
   const blob = blobs.find((b) => b.pathname === path);
   if (!blob) return emptyIndex(propertyId);
 
-  const res = await fetch(blob.url, { cache: "no-store" });
-  if (!res.ok) return emptyIndex(propertyId);
+  // The index is overwritten in place, and Blob's CDN can keep an old copy
+  // after an overwrite. A version taken from list() (always current) makes
+  // each save a new cache key, so a new photo order shows immediately.
+  const version = blob.uploadedAt ? new Date(blob.uploadedAt).getTime() : Date.now();
+  const res = await fetch(`${blob.url}?v=${version}`, { cache: "no-store" });
+  if (!res.ok) throw new Error("Could not read the saved gallery.");
 
   try {
     const data = (await res.json()) as PropertyIndex;
-    if (!Array.isArray(data.images)) return emptyIndex(propertyId);
+    if (!Array.isArray(data.images)) throw new Error("Invalid gallery index.");
     return { ...emptyIndex(propertyId), ...data, propertyId };
   } catch {
-    return emptyIndex(propertyId);
+    throw new Error("Could not read the saved gallery.");
   }
 }
 
@@ -69,6 +73,8 @@ export async function saveIndex(
     contentType: "application/json",
     addRandomSuffix: false,
     allowOverwrite: true,
+    // Mutable file: keep any cached copy short-lived (60s is Blob's minimum).
+    cacheControlMaxAge: 60,
   });
 
   return index;

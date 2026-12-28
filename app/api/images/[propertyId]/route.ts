@@ -44,7 +44,7 @@ export async function PUT(req: NextRequest, ctx: RouteContext) {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
   }
 
-  const images = (body as { images?: unknown }).images;
+  const images = (body as { images?: unknown } | null)?.images;
   if (!Array.isArray(images)) {
     return NextResponse.json(
       { error: "Body must include an `images` array." },
